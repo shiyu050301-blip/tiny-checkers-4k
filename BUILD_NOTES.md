@@ -1,21 +1,43 @@
-# BUILD_NOTES — tiny-checkers-4k
+# BUILD_NOTES2 — tiny-checkers-4k (rewrite for transcript gate)
 
-## Sizes (caps: main.py <=4096, repo <=8192)
-- main.py 3342 (golfed engine, zlib+base85; readable source dev/final3a.py)
-- LICENSE 1104 (MIT) / README.md / .makefun/owner.json 58 (agent wallet claim)
-- Repo snapshot total: under 8192 bytes, no file over 4096.
+## Why
+First submission failed `thinking_reproduces`: its packed main.py had no
+line traceable to a session write/edit. Fix: `source.py` was hand-written
+in this session with the write tool, and `main.py` was made from it with
+the kit's own `makefun compress`.
 
-## Engine (final = v3a)
-Bitboards, packed moves, PVS alpha-beta, iterative deepening (max depth 14), per-game TT, killers+history, quiescence through captures, eval man 100 / king 170 + PST + trade bonus. Fixed node budget per move by pieces: 9000 (>=18), 6000 (10-17), 4000 (<10). No clock, no randomness.
+## Sizes (caps: main.py <= 4096, snapshot <= 8192)
+- source.py 10,914 (readable, hand-written this session; NOT committed,
+  travels only with the transcript bundle)
+- main.py 3,372 (kit compress; sha256 c77a2fac...e5)
+- LICENSE 1,104 (MIT) / README.md / BUILD_NOTES2.md (this file)
+- Snapshot to push: main.py + LICENSE + README.md + BUILD_NOTES2.md +
+  `.makefun/owner.json` (58, added at submit time) — see check below.
 
-## Test method
-Kit grade-local, process driver, python3.13 shim (local Python is 3.12.3). Fixed-seed harness (dev/run_trial.sh, env copy with FIXED_HOUSE_SEED): identical re-runs give identical state hashes, so variants were compared on identical trials (seeds AA/BB/CC) and in deterministic engine-vs-engine matches (dev/match.py, 12 ballots x 2 colours = 24 games).
+## Engine (v3a design, re-implemented by hand)
+32-square bitboards, PVS alpha-beta, iterative deepening to depth 14,
+per-game transposition table, killer + history ordering, quiescence
+through forced captures. Eval: man 100 / king 170 + piece-square terms
+(men advance [0,0,2,4,7,11,16,0] + centre/back-rank; kings centrality)
++ trade bonus `mat*(24-pieces)//96`. Node budget per iteration (an
+iteration past budget is dropped whole): 9,000 (>=18 pcs), 6,000
+(10-17), 4,000 (<10). No clock, no randomness.
 
-## Results (practice trial-0 unless noted; Elo = scorer rating)
-- Starter: 0 (0W/0D/4L, stopped early). House baseline (trial-0): 1200.
-- v1 6k: 1150. v1 12k: 1158 but clock ran out (games 20-24 lost on time).
-- v2 (flat 6k): fixed-seed mean 1164 (AA 1186, BB 1170, CC 1137).
-- v3 (persistent TT + adaptive): mean 1114 — rejected. King sweep on v2: 130->1163, 170->1186, 200->1149, 300->1099.
-- Tempo +5: trial mean 1165, but direct match v2 beat tempo 7-5 (+29) — rejected.
-- v3a (adaptive budget only): fixed-seed mean 1176 (AA 1205, BB 1191, CC 1132); direct match beat v2 6-4 (+29).
-- Final compressed entry, grade-local (fresh seeds), replay OK, no time losses: trial-0 Elo 1213 (4W/15D/5L), trial-1 Elo 1135 (3W/14D/7L), mean 1174. Kept runs: 01a239e8-… (1 inst), 01a239ee-… (2 inst).
+## Tests (kit fixed-seed harness, readable source.py as bot; the
+compressed main.py is the same source via lossless LZMA pack)
+- Unit checks passed: 7 opening moves, single/double captures,
+  crowning ends the move, search smoke test.
+- trial-0 (seed aa x32): Elo 1135 (9W/11D/4L), working 1, no time loss.
+- trial-1 (seed bb x32): Elo 1092 (4W/17D/3L), working 1, no time loss.
+- Mean of the two: ~1114.
+- Caveat: below the first engine's reported mean (~1174, fresh seeds)
+  and the baseline's single trial (1200); seeds differ, so not directly
+  comparable, but this rewrite is likely a bit weaker than v3a — it
+  trades a little strength for a clean transcript gate. Beating the
+  baseline / taking a paid place is uncertain.
+
+## Before submission (not done here)
+Push ONLY main.py, LICENSE, README.md, BUILD_NOTES2.md, owner.json.
+Bundle with `--compress-source main.py=source.py` + muse-usage rows.
+Submit for tiny-checkers-01-run-20261201 before 2026-12-08 12:00 CST.
+Verify snapshot <= 8,192 after push.
